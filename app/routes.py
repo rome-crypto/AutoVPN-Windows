@@ -7,7 +7,8 @@ SETS = ("geoip-ru", *SITES)
 
 
 def tunnel(c):
-    domains = [".ru", ".su", ".xn--p1ai", ".lan", ".local", ".home.arpa"]
+    ru_domains = ["ru", "su", "xn--p1ai", "yandex.com", "yandex.net", "yastatic.net"]
+    domains = [*ru_domains, ".lan", ".local", ".home.arpa"]
     nets = ["100.64.0.0/10", "169.254.0.0/16", "fe80::/10"]
     for item in load(D / "direct.json", []):
         try:
@@ -21,6 +22,7 @@ def tunnel(c):
             "interface_name": "AutoVPN",
             "address": ["172.29.254.1/30", "fdab:23:45::1/126"],
             "auto_route": True,
+            "route_exclude_address_set": ["geoip-ru"],
             "strict_route": True,
             "stack": "mixed",
             "mtu": 1400,
@@ -58,6 +60,12 @@ def tunnel(c):
         for name in SETS
     ]
     c["route"]["rules"] = [
+        {"inbound": "local-proxy", "domain_suffix": ru_domains, "outbound": "direct"},
+        {
+            "inbound": "local-proxy",
+            "rule_set": ["geosite-category-ru", "geoip-ru"],
+            "outbound": "direct",
+        },
         {"inbound": "local-proxy", "outbound": vpn},
         {"process_name": ["xray.exe", "sing-box.exe"], "outbound": "direct"},
         {"action": "sniff", "timeout": "300ms"},

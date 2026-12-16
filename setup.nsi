@@ -25,7 +25,7 @@ Section
   File /r "dist\*"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   WriteRegStr HKLM "${UNKEY}" "DisplayName" "AutoVPN"
-  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "1.0.1"
+  WriteRegStr HKLM "${UNKEY}" "DisplayVersion" "1.0.2"
   WriteRegStr HKLM "${UNKEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
   WriteRegStr HKLM "${UNKEY}" "DisplayIcon" "$INSTDIR\pythonw.exe"
   CreateDirectory "$LOCALAPPDATA\AutoVPN"
