@@ -9,9 +9,9 @@ from pathlib import Path
 
 from profiles import (
     CURL,
-    SING,
     FLAGS,
     PORT,
+    SING,
     URL,
     XRAY,
     XRAYPORT,
@@ -43,6 +43,7 @@ def health(port: int = PORT, http: bool = False, general: bool = False) -> float
                 "%{http_code} %{time_total}",
                 "https://www.gstatic.com/generate_204" if general else URL,
             ],
+            check=False,
             capture_output=True,
             creationflags=FLAGS,
             text=True,
@@ -77,6 +78,7 @@ def check(path: Path, x: bool) -> bool:
     return (
         sp.run(
             [*cmd, "-c", str(path)],
+            check=False,
             capture_output=True,
             timeout=10,
             creationflags=FLAGS,

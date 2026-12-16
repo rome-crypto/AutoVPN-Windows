@@ -399,6 +399,7 @@ def download(url: str) -> list[dict]:
                 ],
                 input=config.encode(),
                 creationflags=FLAGS,
+                check=False,
                 capture_output=True,
                 timeout=12,
             )

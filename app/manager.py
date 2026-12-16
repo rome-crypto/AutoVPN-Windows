@@ -9,8 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 from statistics import median
 
 import engine
-from profiles import D, CURL, FLAGS, SING, download, load, save, safe, atomic
-from routes import tunnel, SETS
+from profiles import CURL, FLAGS, SING, D, atomic, download, load, safe, save
+from routes import SETS, tunnel
 
 SOURCES = D / "subscriptions.json"
 DIRECT = D / "direct.json"
@@ -37,6 +37,7 @@ def update_rules():
         url = f"https://raw.githubusercontent.com/SagerNet/sing-{name.split('-')[0]}/rule-set/{name}.srs"
         r = subprocess.run(
             [CURL, "-q", "-fsS", "--max-time", "15", "--max-filesize", "8000000", url],
+            check=False,
             capture_output=True,
             creationflags=FLAGS,
         )
@@ -56,6 +57,7 @@ def update_rules():
                     "-o",
                     str(test.with_suffix(".json")),
                 ],
+                check=False,
                 capture_output=True,
                 creationflags=FLAGS,
                 timeout=15,
@@ -132,10 +134,18 @@ class Manager:
                 raise ValueError("health")
             self.active = node
             self.revision = DIRECT.stat().st_mtime_ns
-            logging.info("Туннель подключён")
+            logging.getLogger(__name__).info("Туннель подключён")
             return True
-        except Exception as exc:
-            logging.warning("Не удалось запустить туннель: %s", type(exc).__name__)
+        except (
+            OSError,
+            ValueError,
+            TypeError,
+            KeyError,
+            subprocess.SubprocessError,
+        ) as exc:
+            logging.getLogger(__name__).warning(
+                "Не удалось запустить туннель: %s", type(exc).__name__
+            )
             self.disconnect()
             return False
 
@@ -171,7 +181,7 @@ class Manager:
         self.results = {k: results[k] for k in nodes}
         for k, res in self.results.items():
             self.history[k] = (self.history.get(k, []) + [res[1] if res else None])[-5:]
-        logging.info(
+        logging.getLogger(__name__).info(
             "Подписок: %d, серверов: %d, доступны: %d",
             len(urls),
             len(nodes),
@@ -187,8 +197,15 @@ class Manager:
             self.disconnect()
             previous = None
         if chosen and (chosen != current or self.revision != DIRECT.stat().st_mtime_ns):
-            if not self.connect(nodes[chosen]) and previous:
-                self.connect(previous)
+            remaining = dict(self.results)
+            while chosen and self.enabled and not self.stop.is_set():
+                if self.connect(nodes[chosen]):
+                    break
+                remaining.pop(chosen)
+                if previous and previous["tag"] in remaining:
+                    chosen = previous["tag"]
+                else:
+                    chosen = select(remaining, None, self.history)
         if not self.active:
             self.message = (
                 "Нет соединения — проверьте журнал" if urls else "Добавьте подписки"
@@ -225,9 +242,17 @@ class Manager:
                                 self.rescan(refresh)
                                 if rules.done():
                                     rules = pool.submit(update_rules)
-                    except Exception as exc:
+                    except (
+                        OSError,
+                        ValueError,
+                        TypeError,
+                        KeyError,
+                        subprocess.SubprocessError,
+                    ) as exc:
                         self.message = "Ошибка — проверьте настройки"
-                        logging.error("Ошибка проверки: %s", type(exc).__name__)
+                        logging.getLogger(__name__).error(
+                            "Ошибка проверки: %s", type(exc).__name__
+                        )
                     notify()
                     self.wake.wait(30)
             finally:

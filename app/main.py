@@ -6,10 +6,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+from manager import DIRECT, FLAGS, SOURCES, D, Manager, load, save
 from PIL import Image, ImageDraw
-from pystray import Icon, Menu, MenuItem as Item
-
-from manager import Manager, SOURCES, DIRECT, D, FLAGS, save, load
+from pystray import Icon, Menu
+from pystray import MenuItem as Item
 
 LOG = D / "manager.log"
 SYSTEM = Path(os.environ["SystemRoot"]) / "System32"
@@ -148,7 +148,9 @@ def main():
     if not SOURCES.exists():
         save(SOURCES, [])
     if "--smoke" in sys.argv:
-        import engine, routes, profiles
+        import engine
+        import profiles
+        import routes
 
         node = profiles.parse(
             "vless://00000000-0000-4000-8000-000000000001@vpn.example.org:443?security=tls"
@@ -201,7 +203,7 @@ if __name__ == "__main__":
     try:
         main()
     except Exception as exc:
-        logging.error("Запуск: %s", type(exc).__name__)
+        logging.getLogger(__name__).error("Запуск: %s", type(exc).__name__)
         if "--smoke" not in sys.argv:
             message("Ошибка запуска: " + type(exc).__name__)
         raise

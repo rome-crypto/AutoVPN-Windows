@@ -1,4 +1,5 @@
 import ipaddress
+
 from profiles import BIN, D, load
 
 SETS = ("geoip-ru", "geosite-category-ru")

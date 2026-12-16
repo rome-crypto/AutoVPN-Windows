@@ -2,8 +2,8 @@ import hashlib
 import pathlib
 import shutil
 import sys
-import zipfile
 import urllib.request
+import zipfile
 
 root = pathlib.Path(__file__).parent.resolve()
 src = pathlib.Path(sys.argv[1]).resolve()
