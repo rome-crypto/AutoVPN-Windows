@@ -1,0 +1,8 @@
+__pycache__/
+*.json
+*.log
+dist/
+*.exe
+*.zip
+*.whl
+*.srs
