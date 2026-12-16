@@ -119,6 +119,45 @@ def servers():
     ]
 
 
+def startup(toggle=False):
+    # Keep manual launch from the Start menu available when logon is disabled.
+    script = """
+    $ErrorActionPreference = 'Stop'
+    $t = Get-ScheduledTask -TaskPath '\\' -TaskName AutoVPN11
+    $trigger = $t.Triggers[0]
+    """
+    if toggle:
+        script += """
+        $trigger.Enabled = -not $trigger.Enabled
+        Set-ScheduledTask -TaskName AutoVPN11 -TaskPath '\\' -Trigger $trigger | Out-Null
+        $t = Get-ScheduledTask -TaskPath '\\' -TaskName AutoVPN11
+        """
+    script += "[Console]::Write([int]($t.Settings.Enabled -and $t.Triggers[0].Enabled))"
+    try:
+        result = subprocess.check_output(
+            [
+                str(SYSTEM / "WindowsPowerShell/v1.0/powershell.exe"),
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                script,
+            ],
+            stderr=subprocess.DEVNULL,
+            creationflags=FLAGS,
+            timeout=12,
+        ).strip()
+        return {b"1": True, b"0": False}.get(result)
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def toggle_startup():
+    state = startup(True)
+    if state is None or state == m.autostart:
+        message("Проверьте задание AutoVPN11 в Планировщике заданий.")
+    m.autostart = state
+
+
 def quit_app(icon):
     m.stop.set()
     m.wake.set()
@@ -161,6 +200,7 @@ def main():
         with engine.core(D, engine.pair(node, engine.free())["front"], False):
             badge(True)
         return
+    m.autostart = startup()
     menu = Menu(
         Item(lambda _: m.message, None, enabled=False),
         Item(
@@ -183,6 +223,15 @@ def main():
         Item("Импорт подписок (заменить)", import_file),
         Item("Редактировать подписки", lambda: edit(SOURCES)),
         Item("Прямые домены и IP", lambda: edit(DIRECT)),
+        Item(
+            lambda _: (
+                "Автозапуск при входе"
+                if m.autostart is not None
+                else "Автозапуск: проверить задание"
+            ),
+            toggle_startup,
+            checked=lambda _: bool(m.autostart),
+        ),
         Item("Журнал", lambda: edit(LOG)),
         Item("Выход", quit_app),
     )

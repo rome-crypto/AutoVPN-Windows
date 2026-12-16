@@ -2,7 +2,8 @@ import ipaddress
 
 from profiles import BIN, D, load
 
-SETS = ("geoip-ru", "geosite-category-ru")
+SITES = ("geosite-category-ru", "geosite-steam", "geosite-github")
+SETS = ("geoip-ru", *SITES)
 
 
 def tunnel(c):
@@ -36,7 +37,7 @@ def tunnel(c):
         "rules": [
             {"domain_suffix": [".lan", ".local", ".home.arpa"], "server": "local-dns"},
             {"domain_suffix": domains, "server": "direct-dns"},
-            {"rule_set": "geosite-category-ru", "server": "direct-dns"},
+            {"rule_set": list(SITES), "server": "direct-dns"},
         ],
         "final": "remote",
         "reverse_mapping": True,
@@ -61,6 +62,23 @@ def tunnel(c):
         {"process_name": ["xray.exe", "sing-box.exe"], "outbound": "direct"},
         {"action": "sniff", "timeout": "300ms"},
         {"protocol": "dns", "action": "hijack-dns"},
+        {
+            "process_name": [
+                "steam.exe",
+                "steamwebhelper.exe",
+                "steamservice.exe",
+                "SteamService.exe",
+                "GitHubDesktop.exe",
+                "gh.exe",
+            ],
+            "outbound": "direct",
+        },
+        {
+            "network": "tcp",
+            "port": [22, 443, 9418],
+            "ip_cidr": (BIN / "github-git.txt").read_text().splitlines(),
+            "outbound": "direct",
+        },
         {"ip_is_private": True, "outbound": "direct"},
         {"ip_cidr": nets, "outbound": "direct"},
         {"domain_suffix": domains, "outbound": "direct"},

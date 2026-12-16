@@ -52,7 +52,8 @@ for file, (url, digest) in files.items():
                     (dest / name).write_bytes(z.read(entry))
         else:
             z.extractall(dest)
-for name in ("geoip-ru", "geosite-category-ru"):
+shutil.copy(root / "app" / "github-git.txt", dest)
+for name in ("geoip-ru", "geosite-category-ru", "geosite-steam", "geosite-github"):
     path = src / (name + ".srs")
     if not path.exists():
         urllib.request.urlretrieve(
