@@ -3,6 +3,7 @@
 import argparse
 import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import socket
 import tempfile
 from pathlib import Path
 from threading import Thread
@@ -40,13 +41,18 @@ def main():
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp, contextlib.ExitStack() as stack:
         folder = Path(tmp)
-        ports = set()
-        while len(ports) < 6:
-            ports.add(rt.free())
-        front, back, vless, xhttp, dead, fixture_socks = sorted(ports)
         origin = stack.enter_context(ThreadingHTTPServer(("127.0.0.1", 0), Origin))
         Thread(target=origin.serve_forever, daemon=True).start()
         stack.callback(origin.shutdown)
+        # Reserve distinct fixture ports while the origin already owns its
+        # listener. Choosing the origin later can consume a planned proxy port.
+        with contextlib.ExitStack() as reservations:
+            ports = []
+            for _ in range(6):
+                sock = reservations.enter_context(socket.socket())
+                sock.bind(("127.0.0.1", 0))
+                ports.append(sock.getsockname()[1])
+        front, back, vless, xhttp, dead, fixture_socks = ports
         for key in ("CFG", "XRAYCFG", "PENDING", "PREVIOUS"):
             stack.enter_context(patch.object(rt, key, folder / key))
         for module, key, value in (
