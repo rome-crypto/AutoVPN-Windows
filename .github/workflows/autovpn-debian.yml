@@ -1,0 +1,52 @@
+name: AutoVPN Debian
+
+on:
+  push:
+    paths: ["debian/**", ".github/workflows/autovpn-debian.yml"]
+  pull_request:
+    paths: ["debian/**", ".github/workflows/autovpn-debian.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        debian: ["12", "13"]
+    container: debian:${{ matrix.debian }}-slim
+    steps:
+      - name: Install test dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates curl git python3 systemd unzip util-linux
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Install pinned test cores
+        run: |
+          curl -q --fail --silent --show-error --location --proto '=https' \
+            -o /tmp/sing-box.tar.gz https://github.com/SagerNet/sing-box/releases/download/v1.14.9/sing-box-1.14.9-linux-amd64.tar.gz
+          curl -q --fail --silent --show-error --location --proto '=https' \
+            -o /tmp/xray.zip https://github.com/XTLS/Xray-core/releases/download/v26.11.9/Xray-linux-64.zip
+          sha256sum -c <<'CHECKSUMS'
+          24cadd90f6907ea0c5786a7dd61a3bfc1aa6b6fd0c4455fcf8737b57f6018f33  /tmp/sing-box.tar.gz
+          b651f7e1d9966ee2c1b1ee1bf8b52c72771824d3065dce96bbc8bcc19ed95f82  /tmp/xray.zip
+          CHECKSUMS
+          tar -xzf /tmp/sing-box.tar.gz -C /usr/local/bin --strip-components=1 sing-box-1.14.9-linux-amd64/sing-box
+          unzip -q /tmp/xray.zip xray -d /usr/local/bin
+          chmod 755 /usr/local/bin/xray
+      - name: Unit and loopback integration tests
+        working-directory: debian
+        run: |
+          python3 -m unittest -v
+          python3 integration.py --xray /usr/local/bin/xray
+      - name: Validate installed units
+        working-directory: debian
+        run: |
+          sh -n install.sh
+          sh -n vpnctl
+          export HOME="$(mktemp -d)"
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          sh install.sh --xray /usr/local/bin/xray
+          systemd-analyze --user verify "$HOME"/.config/systemd/user/*.service "$HOME"/.config/systemd/user/*.timer

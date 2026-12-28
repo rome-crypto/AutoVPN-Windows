@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+*.json
+!policy.example.json
+media.url
+*.tar
+*.log
+bin/

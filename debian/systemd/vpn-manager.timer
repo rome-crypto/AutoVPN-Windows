@@ -1,0 +1,10 @@
+[Unit]
+Description=AutoVPN health and subscription checks
+
+[Timer]
+OnActiveSec=15s
+OnUnitInactiveSec=15s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,14 @@
+{
+  "required": ["internet", "openai", "chatgpt", "youtube", "telegram"],
+  "weights": {
+    "internet": 3,
+    "openai": 2,
+    "chatgpt": 2,
+    "openai_auth": 1,
+    "youtube": 1,
+    "telegram": 1,
+    "telegram_web": 1
+  },
+  "confirmations": 2,
+  "cooldown": 300
+}

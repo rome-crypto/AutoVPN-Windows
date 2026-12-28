@@ -1,0 +1,11 @@
+[Unit]
+Description=AutoVPN subscription and health manager
+After=sing-box.service vpn-xray.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 %h/.config/vpn-manager/manager.py tick
+TimeoutStartSec=5min
+TimeoutStopSec=6s
+UMask=0077
+NoNewPrivileges=yes

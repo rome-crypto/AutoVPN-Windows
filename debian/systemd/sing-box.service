@@ -1,0 +1,18 @@
+[Unit]
+Description=AutoVPN sing-box loopback proxy
+ConditionPathExists=%h/.config/sing-box/config.json
+After=vpn-xray.service
+StartLimitIntervalSec=0
+
+[Service]
+UMask=0077
+StandardOutput=null
+StandardError=null
+TimeoutStopSec=6s
+ExecStart=/usr/bin/env sing-box run -c %h/.config/sing-box/config.json
+Restart=always
+RestartSec=5s
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target
